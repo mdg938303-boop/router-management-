@@ -1,0 +1,49 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URMP</title><link rel="manifest" href="/static/manifest.json"><link rel="icon" href="/static/icon.svg">
+<meta name="theme-color" content="#0f1a1c">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--tx:#14201f;--mut:#5b6b69;--ln:#d9e2e0;--ac:#0b8f5c;--bad:#c0392b}
+:root[data-t=dark]{--bg:#0f1a1c;--card:#16262a;--tx:#e6f1ef;--mut:#8fa5a2;--ln:#26393d;--ac:#3ddc97;--bad:#ff7b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Noto Sans Bengali",sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:var(--ac);color:#06130d;border:0;border-radius:8px;padding:.5rem .9rem;font-weight:600}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--ln)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,select{background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:.5rem .7rem;width:100%}
+header{display:flex;gap:.5rem;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--bg)}
+header b{flex:1;font-size:1.05rem}nav{display:flex;gap:.4rem;padding:.6rem 1rem;overflow-x:auto}
+nav button{background:transparent;color:var(--mut);border:1px solid var(--ln)}nav button.on{background:var(--ac);color:#06130d;border-color:var(--ac)}
+main{padding:1rem;max-width:960px;margin:auto}.grid{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:1rem}.n{font-size:2rem;font-weight:700}.m{color:var(--mut);font-size:.85rem}
+.big .n{font-size:2.6rem;color:var(--ac)}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.5rem;border-bottom:1px solid var(--ln);vertical-align:middle}
+.wrap{overflow-x:auto}.login{max-width:340px;margin:12vh auto;display:grid;gap:.7rem}.err{color:var(--bad);min-height:1.3em}.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}.row>*{flex:1;min-width:120px}
+</style></head><body><div id="app"></div>
+<script>
+const T={bn:{title:"রাউটার ম্যানেজমেন্ট",user:"ইউজারনেম",pass:"পাসওয়ার্ড (১০+ অক্ষর নতুনদের জন্য)",login:"লগইন",logout:"লগআউট",dash:"ড্যাশবোর্ড",users:"ইউজার",logs:"লগ",rt:"মোট রাউটার",on:"অনলাইন",off:"অফলাইন",dev:"সংযুক্ত ডিভাইস",cpu:"CPU",mem:"মেমোরি",na:"তথ্য নেই — রাউটার ইন্টিগ্রেশন এখনো যুক্ত হয়নি",role:"রোল",add:"ইউজার যোগ",active:"সক্রিয়",del:"মুছুন",sure:"নিশ্চিত?",sec:"নিরাপত্তা",act:"কার্যক্রম",all:"সব",none:"কিছু নেই",toggle:"চালু/বন্ধ"},
+en:{title:"Router Management",user:"Username",pass:"Password (10+ chars for new users)",login:"Log in",logout:"Log out",dash:"Dashboard",users:"Users",logs:"Logs",rt:"Total routers",on:"Online",off:"Offline",dev:"Connected devices",cpu:"CPU",mem:"Memory",na:"No data — router integration not connected yet",role:"Role",add:"Add user",active:"Active",del:"Delete",sure:"Sure?",sec:"Security",act:"Activity",all:"All",none:"Nothing yet",toggle:"Enable/disable"}};
+let L=localStorage.lang||"bn",me=null,tab="dash";const t=k=>T[L][k]||k,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.documentElement.dataset.t=localStorage.th||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+async function api(p,o={}){const r=await fetch("/api"+p,{...o,headers:{"Content-Type":"application/json","X-Requested-With":"urmp"},body:o.body?JSON.stringify(o.body):undefined});
+let j={};try{j=await r.json()}catch{}if(!r.ok){if(r.status===401&&p!=="/login"){me=null;draw()}throw new Error(typeof j.detail==="string"?j.detail:"Error")}return j}
+const bar=()=>`<header><b>URMP · ${t("title")}</b><button class="g" onclick="setL()">${L==="bn"?"EN":"বাং"}</button><button class="g" onclick="setT()">◐</button>${me?`<button class="g" onclick="out()">${t("logout")}</button>`:""}</header>`;
+function setL(){L=L==="bn"?"en":"bn";localStorage.lang=L;draw()}
+function setT(){const d=document.documentElement;d.dataset.t=d.dataset.t==="dark"?"light":"dark";localStorage.th=d.dataset.t}
+async function out(){await api("/logout",{method:"POST"});me=null;draw()}
+async function draw(){const a=$("#app");
+if(!me){a.innerHTML=bar()+`<form class="login card" onsubmit="return go(event)"><input id="u" placeholder="${t("user")}" autocomplete="username" required><input id="p" type="password" placeholder="${t("pass")}" autocomplete="current-password" required><button>${t("login")}</button><div class="err" id="e"></div></form>`;return}
+const adm=me.role==="admin"||me.role==="super_admin";
+a.innerHTML=bar()+`<nav><button class="${tab==="dash"?"on":""}" onclick="tab='dash';draw()">${t("dash")}</button>${adm?`<button class="${tab==="users"?"on":""}" onclick="tab='users';draw()">${t("users")}</button><button class="${tab==="logs"?"on":""}" onclick="tab='logs';draw()">${t("logs")}</button>`:""}</nav><main id="v"></main>`;
+try{await({dash,users,logs})[tab]()}catch(e){$("#v").innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function go(ev){ev.preventDefault();try{me=await api("/login",{method:"POST",body:{username:$("#u").value,password:$("#p").value}});tab="dash";draw()}catch(e){$("#e").textContent=e.message}return false}
+async function dash(){const d=await api("/dashboard"),v=x=>x==null?`<div class="m">${t("na")}</div>`:`<div class="n">${x}</div>`;
+$("#v").innerHTML=`<div class="grid"><div class="card big"><div class="m">${t("rt")}</div><div class="n">${d.routers_total}</div></div><div class="card"><div class="m">${t("on")}</div><div class="n">${d.routers_online}</div></div><div class="card"><div class="m">${t("off")}</div><div class="n">${d.routers_offline}</div></div><div class="card"><div class="m">${t("dev")}</div>${v(d.devices)}</div><div class="card"><div class="m">${t("cpu")}</div>${v(d.cpu)}</div><div class="card"><div class="m">${t("mem")}</div>${v(d.memory)}</div></div>`}
+async function users(){const us=await api("/users");
+$("#v").innerHTML=`<form class="row card" onsubmit="return addU(event)"><input id="nu" placeholder="${t("user")}" required pattern="[A-Za-z0-9_.\\-]{3,50}"><input id="np" type="password" placeholder="${t("pass")}" minlength="10" required><select id="nr"><option>viewer<option>operator<option>admin${me.role==="super_admin"?"<option>super_admin":""}</select><button>${t("add")}</button></form><div class="card wrap"><table><tr><th>${t("user")}<th>${t("role")}<th>${t("active")}<th></tr>${us.map(u=>`<tr><td>${esc(u.username)}<td>${u.role}<td>${u.active?"✔":"✘"}<td>${u.username===me.username?"":`<button class="g" onclick="tg(${u.id},${!u.active})">${t("toggle")}</button> <button class="g" onclick="rm(${u.id})">${t("del")}</button>`}</tr>`).join("")}</table></div><div class="err" id="e"></div>`}
+async function addU(ev){ev.preventDefault();try{await api("/users",{method:"POST",body:{username:$("#nu").value,password:$("#np").value,role:$("#nr").value}});users()}catch(e){$("#e").textContent=e.message}return false}
+async function tg(i,a){try{await api("/users/"+i,{method:"PATCH",body:{active:a}});users()}catch(e){$("#e").textContent=e.message}}
+async function rm(i){if(!confirm(t("sure")))return;try{await api("/users/"+i,{method:"DELETE"});users()}catch(e){$("#e").textContent=e.message}}
+async function logs(k=""){const ls=await api("/logs"+(k?"?kind="+k:""));
+$("#v").innerHTML=`<div class="row"><select onchange="logs(this.value)"><option value="">${t("all")}<option value="security" ${k==="security"?"selected":""}>${t("sec")}<option value="activity" ${k==="activity"?"selected":""}>${t("act")}</select></div><div class="card wrap"><table>${ls.map(l=>`<tr><td class="m">${new Date(l.at).toLocaleString()}<td>${esc(l.actor)}<td>${esc(l.message)}</tr>`).join("")||`<tr><td>${t("none")}</tr>`}</table></div>`}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+api("/me").then(u=>me=u).catch(()=>{}).finally(draw);
+</script></body></html>
