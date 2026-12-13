@@ -1,3 +1,4 @@
+from typing import Optional
 import os
 from datetime import datetime
 from sqlalchemy import create_engine, String, Integer, Boolean, DateTime, ForeignKey, Text
@@ -31,7 +32,7 @@ class Router(Base):  # Phase 3-এ adapter যুক্ত হবে
     model: Mapped[str] = mapped_column(String(40), default="")
     location: Mapped[str] = mapped_column(String(120), default="")
     status: Mapped[str] = mapped_column(String(10), default="offline")  # online/offline
-    last_seen: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_seen: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
 class Log(Base):
     __tablename__ = "logs"
